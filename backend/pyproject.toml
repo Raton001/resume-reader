@@ -1,0 +1,20 @@
+[project]
+name = "resumeextractor-backend"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["B008", "S101", "S311", "S105", "S106", "B904", "S603", "UP046", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B017"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

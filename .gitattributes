@@ -1,0 +1,10 @@
+# Keep LF line endings on every OS (files run inside Linux containers).
+* text=auto eol=lf
+*.pdf binary
+*.doc binary
+*.docx binary
+*.zip binary
+*.rar binary
+*.png binary
+*.ico binary
+*.xlsx binary
