@@ -5,14 +5,15 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import redis
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import DBAPIError, OperationalError
 
 from app.core.config import settings
 from app.core.db import session_scope
-from app.models import UploadedFile
-from app.models.enums import FileKind, FileStatus
+from app.models import EmailCampaign, UploadedFile
+from app.models.enums import CampaignStatus, FileKind, FileStatus
 from app.services.ai import AITransientError
+from app.services.campaigns import send_campaign_batch
 from app.services.malware import ScannerUnavailable
 from app.services.processing import process_resume_file
 from app.services.retention import apply_retention
@@ -79,6 +80,19 @@ def expand_archive_task(self, file_id: str) -> int:
     return len(new_ids)
 
 
+@celery_app.task(bind=True, name="app.workers.tasks.send_campaign_task", max_retries=settings.TASK_MAX_RETRIES)
+def send_campaign_task(self, campaign_id: str) -> bool:
+    """Send one batch of a campaign, then chain the next batch (keeps each task under the time limit)."""
+    try:
+        more = send_campaign_batch(uuid.UUID(campaign_id))
+    except (OperationalError, ConnectionError, TimeoutError) as exc:
+        log.warning("Transient error sending campaign %s: %s", campaign_id, exc)
+        raise self.retry(exc=exc, countdown=_backoff(self.request.retries))
+    if more:
+        dispatch_campaign(uuid.UUID(campaign_id))
+    return more
+
+
 @celery_app.task(name="app.workers.tasks.cleanup_temp_task")
 def cleanup_temp_task() -> int:
     return get_storage().cleanup_temp(settings.TEMP_FILE_MAX_AGE_MINUTES)
@@ -114,7 +128,15 @@ def requeue_stale_task() -> int:
             dispatch_archive(fid)
         else:
             dispatch_resumes([fid])
-    return len(rows)
+    # Campaigns still marked as sending but idle (task lost on a broker restart): continue them.
+    with session_scope() as db:
+        idle = db.scalars(select(EmailCampaign.id).where(
+            EmailCampaign.status == CampaignStatus.SENDING, EmailCampaign.deleted_at.is_(None),
+            func.coalesce(EmailCampaign.last_activity_at, EmailCampaign.started_at) < cutoff,
+        )).all()
+    for cid in idle:
+        dispatch_campaign(cid)
+    return len(rows) + len(idle)
 
 
 def _broker_queues_empty() -> bool:
@@ -135,6 +157,10 @@ def dispatch_resumes(file_ids: list[uuid.UUID]) -> None:
 def dispatch_archive(file_id: uuid.UUID) -> None:
     res = expand_archive_task.apply_async(args=[str(file_id)])
     _store_task_id(file_id, res.id)
+
+
+def dispatch_campaign(campaign_id: uuid.UUID) -> None:
+    send_campaign_task.apply_async(args=[str(campaign_id)])
 
 
 def _store_task_id(fid: uuid.UUID, task_id: str) -> None:

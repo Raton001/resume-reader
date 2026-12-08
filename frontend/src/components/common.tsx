@@ -62,9 +62,14 @@ const STATUS_STYLES: Record<string, { label: string; className: string; dot: str
   pending: { label: "Pending review", className: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
   merged: { label: "Merged", className: "bg-indigo-50 text-indigo-700 ring-indigo-200", dot: "bg-indigo-500" },
   dismissed: { label: "Kept separate", className: "bg-zinc-50 text-zinc-600 ring-zinc-200", dot: "bg-zinc-400" },
+  draft: { label: "Draft", className: "bg-slate-50 text-slate-700 ring-slate-200", dot: "bg-slate-400" },
+  sending: { label: "Sending", className: "bg-blue-50 text-blue-700 ring-blue-200", dot: "bg-blue-500 animate-pulse" },
+  paused: { label: "Paused", className: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
+  sent: { label: "Sent", className: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500" },
+  skipped: { label: "Skipped", className: "bg-zinc-50 text-zinc-600 ring-zinc-200", dot: "bg-zinc-400" },
 };
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const s = STATUS_STYLES[status] ?? { label: status, className: "bg-muted text-foreground ring-border", dot: "bg-muted-foreground" };
   return (
     <span
@@ -74,7 +79,7 @@ export function StatusBadge({ status }: { status: string }) {
       )}
     >
       <span className={cn("size-1.5 rounded-full", s.dot)} />
-      {s.label}
+      {label ?? s.label}
     </span>
   );
 }

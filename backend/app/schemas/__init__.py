@@ -4,7 +4,15 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.models.enums import CandidateStatus, ExportScope, FileStatus, Role
+from app.models.enums import (
+    CampaignStatus,
+    CandidateStatus,
+    ExportScope,
+    FileStatus,
+    RecipientStatus,
+    Role,
+    SmtpSecurity,
+)
 
 T = TypeVar("T")
 
@@ -295,3 +303,111 @@ class AuditOut(ORM):
     details: dict | None
     created_at: datetime
     user_email: str | None = None
+
+
+# --------------------------------------------------------------------------- email campaigns
+class SmtpAccountOut(ORM):
+    id: uuid.UUID
+    label: str
+    host: str
+    port: int
+    security: SmtpSecurity
+    username: str
+    from_email: str
+    from_name: str | None
+    reply_to: str | None
+    daily_limit: int
+    is_active: bool
+    last_tested_at: datetime | None
+    last_test_ok: bool | None
+    last_error: str | None
+    created_at: datetime
+    sent_last_24h: int = 0
+
+
+class SmtpAccountUpdateIn(BaseModel):
+    label: str | None = Field(None, min_length=1, max_length=200)
+    from_name: str | None = Field(None, max_length=200)
+    reply_to: EmailStr | None = None
+    daily_limit: int | None = Field(None, ge=1, le=100_000)
+    is_active: bool | None = None
+    password: str | None = Field(None, min_length=1, max_length=1000)
+
+
+class ImportRowError(BaseModel):
+    row: int
+    error: str
+
+
+class SmtpImportResult(BaseModel):
+    created: int
+    updated: int
+    errors: list[ImportRowError]
+    accounts: list[SmtpAccountOut]
+
+
+class SmtpTestResult(BaseModel):
+    ok: bool
+    error: str | None
+    account: SmtpAccountOut
+
+
+class CampaignOut(ORM):
+    id: uuid.UUID
+    name: str
+    source_filename: str | None
+    columns: list[str]
+    subject_template: str
+    body_template: str
+    status: CampaignStatus
+    status_reason: str | None
+    smtp_account_id: uuid.UUID | None
+    smtp_account_label: str | None = None
+    started_at: datetime | None
+    completed_at: datetime | None
+    created_at: datetime
+    created_by_name: str | None = None
+    counts: dict[str, int] = Field(default_factory=dict)
+
+
+class CampaignUpdateIn(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    subject_template: str | None = Field(None, max_length=998)
+    body_template: str | None = Field(None, max_length=50_000)
+    smtp_account_id: uuid.UUID | None = None
+
+
+class RecipientOut(ORM):
+    id: uuid.UUID
+    row_number: int
+    email: str
+    name: str | None
+    company: str | None
+    position: str | None
+    status: RecipientStatus
+    error: str | None
+    attempts: int
+    sent_at: datetime | None
+
+
+class PreviewIn(BaseModel):
+    subject_template: str = Field(max_length=998)
+    body_template: str = Field(max_length=50_000)
+    index: int = Field(0, ge=0)  # n-th sendable recipient, in spreadsheet order
+
+
+class PreviewOut(BaseModel):
+    subject: str
+    body: str
+    to_email: str | None
+    to_name: str | None
+    row_number: int | None
+    index: int
+    total: int
+    missing: list[str]   # placeholders without a value (and no fallback) for this recipient
+    unknown: list[str]   # placeholders that match no column at all
+
+
+class TestSendIn(BaseModel):
+    to: EmailStr | None = None  # defaults to the signed-in user's own address
+    index: int = Field(0, ge=0)

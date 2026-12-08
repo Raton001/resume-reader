@@ -61,7 +61,7 @@ services:
     build: ./backend
     restart: unless-stopped
     <<: *backend-env
-    command: ["sh", "-c", "celery -A app.workers.celery_app worker -Q archives,resumes,maintenance --loglevel=INFO --concurrency=${WORKER_CONCURRENCY:-4}"]
+    command: ["sh", "-c", "celery -A app.workers.celery_app worker -Q archives,resumes,emails,maintenance --loglevel=INFO --concurrency=${WORKER_CONCURRENCY:-4}"]
     volumes:
       - storage:/data/storage
     depends_on:

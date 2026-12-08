@@ -24,6 +24,7 @@ celery_app.conf.update(
     task_routes={
         "app.workers.tasks.expand_archive_task": {"queue": "archives"},
         "app.workers.tasks.process_resume_task": {"queue": "resumes"},
+        "app.workers.tasks.send_campaign_task": {"queue": "emails"},
         "app.workers.tasks.*": {"queue": "maintenance"},
     },
     broker_connection_retry_on_startup=True,

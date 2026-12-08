@@ -3,20 +3,25 @@
 Bulk resume extraction & candidate management. Upload hundreds or thousands of resumes — individually or as
 ZIP/RAR archives — and ResumeExtractor extracts each candidate's **name, email, and phone number**, stores them in
 PostgreSQL, flags low-confidence results and duplicates for review, and exports clean, formatted **Excel** workbooks.
+**Email Campaigns** then sends a personalised email (name, company, job position…) to every row of an uploaded
+spreadsheet, from SMTP sender accounts that are themselves imported from Excel.
 
 | | |
 |---|---|
 | **Frontend** | Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · shadcn/ui · TanStack Query · React Hook Form · Zod |
 | **Backend** | Python 3.13 · FastAPI · SQLAlchemy 2 · Pydantic 2 · Alembic |
-| **Workers** | Celery 5 + Redis (separate `archives`, `resumes`, `maintenance` queues; Celery Beat for scheduled jobs) |
+| **Workers** | Celery 5 + Redis (separate `archives`, `resumes`, `emails`, `maintenance` queues; Celery Beat for scheduled jobs) |
 | **Database** | PostgreSQL 17 (with `pg_trgm` for fast search) |
 | **Parsing** | PyMuPDF (PDF), python-docx (DOCX), pure-Python Word 97 reader + `antiword` fallback (DOC), charset-normalizer (TXT), `phonenumbers`, `email-validator` |
 | **Archives** | `zipfile`, `rarfile` (with `unar`/`bsdtar` in the image) |
-| **Export** | OpenPyXL |
+| **Export / spreadsheets** | OpenPyXL (Excel export, recipients and SMTP-account imports) |
+| **Email** | `smtplib` (STARTTLS / SSL), sender passwords encrypted with Fernet (`cryptography`) |
 | **AI (optional)** | Pluggable provider interface; OpenAI(-compatible) implementation included |
 
 > **Installing on another laptop (Windows or Mac)?** Follow the step-by-step [INSTALL.md](INSTALL.md)
 > (also available as [ResumeExtractor_Installation_Guide.pdf](ResumeExtractor_Installation_Guide.pdf)).
+>
+> **Sending emails to candidates?** See the [Email Campaigns user guide](docs/EMAIL_CAMPAIGNS.md).
 
 ---
 
@@ -44,7 +49,7 @@ Try it with the fictional sample resumes in [`samples/`](samples/README.md): upl
 |---|---|---|
 | `frontend` | Next.js app; proxies `/api/*` to the backend (same origin) | `3000` |
 | `backend` | FastAPI (runs `alembic upgrade head` on start) | internal `8000` |
-| `worker` | Celery worker (archive extraction, resume processing) | — |
+| `worker` | Celery worker (archive extraction, resume processing, email sending) | — |
 | `beat` | Celery Beat (temp cleanup, stale-job recovery, retention) | — |
 | `postgres` | PostgreSQL 17 | `127.0.0.1:5434` |
 | `redis` | Broker / rate limiting | `127.0.0.1:6380` |
@@ -65,7 +70,7 @@ cd backend
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/alembic upgrade head
 .venv/bin/uvicorn app.main:app --reload --port 8000
-.venv/bin/celery -A app.workers.celery_app worker -Q archives,resumes,maintenance -l INFO   # another terminal
+.venv/bin/celery -A app.workers.celery_app worker -Q archives,resumes,emails,maintenance -l INFO   # another terminal
 .venv/bin/celery -A app.workers.celery_app beat -l INFO                                    # optional
 
 # 3. Frontend
@@ -87,7 +92,7 @@ python -m app.cli run-retention      # apply retention policies immediately
 
 ## Testing
 
-The backend suite (133 tests) runs against a real PostgreSQL database (`resumeextractor_test`, created
+The backend suite (152 tests) runs against a real PostgreSQL database (`resumeextractor_test`, created
 automatically on the compose Postgres) with Celery in eager mode. Migrations are applied from scratch at the
 start of every run, so the Alembic migrations are tested too.
 
@@ -110,6 +115,7 @@ cd ../frontend && npx tsc --noEmit && npm run lint && npm run build
 | Excel export scopes & formatting, formula-injection safety | `tests/test_excel.py` |
 | Security headers, body limits, spoofed content, traversal, SQLi, XSS, malware hook, audit log | `tests/test_security.py` |
 | Duplicate-job prevention, retries, stale recovery, cancellation, retention, AI toggle | `tests/test_processing.py` |
+| SMTP-account import & re-import, encryption, templates & fallbacks, campaigns, daily limits, pause/resume/cancel, failed & interrupted sends, retries | `tests/test_emails.py` |
 
 Test fixtures generate genuine files in every format (`tests/factory.py`), including real Word 97 `.doc` files
 (via a minimal OLE2 writer) and RAR archives, so the suite needs no external tools.
@@ -158,6 +164,64 @@ orphaned by a crashed worker or lost broker messages.
 
 ---
 
+## Email campaigns
+
+Send one personalised email to every person in a spreadsheet. Step-by-step instructions for end users:
+**[docs/EMAIL_CAMPAIGNS.md](docs/EMAIL_CAMPAIGNS.md)**.
+
+1. **Email Senders** *(admins)* — download the Excel template, fill in one row per mailbox (Host, Port, Security,
+   Username, Password, From Email, From Name, Reply To, Daily Limit) and import it. **Test** checks the login
+   without sending. Re-importing the same Host + Username updates the account; empty optional cells keep the
+   current values.
+2. **Email Campaigns** — upload a recipients `.xlsx`/`.csv` (only an Email column is required; Name, Company,
+   Position and any other column become placeholders). Invalid and duplicate addresses are skipped.
+3. Pick the sender, write the subject and body with placeholders such as `{{name}}`, `{{first_name}}`,
+   `{{company}}`, `{{position}}`, `{{interview_date}}`, with fallbacks for empty cells: `{{ company | our client }}`.
+   Edits autosave; the preview renders the email for any recipient; **Send test to me** emails it to the signed-in
+   user with a `[TEST]` subject.
+4. **Start sending** — the `emails` worker queue sends one message at a time (`EMAIL_SEND_DELAY_SECONDS`), and
+   the campaign can be paused, resumed, cancelled, or have failed recipients retried.
+
+How sending behaves:
+
+* **Daily limit per sender** (rolling 24 h). When it is reached, or the server rejects the login, or the sender is
+  disabled, the campaign **pauses itself** with the reason; unsent recipients continue on resume.
+* **Never emailed twice automatically.** Recipients are claimed with `FOR UPDATE SKIP LOCKED`; if a worker dies
+  mid-send, that recipient is marked failed ("delivery unknown") rather than resent. A Beat job re-dispatches
+  campaigns whose worker disappeared.
+* **No template engine**: placeholders are plain substitutions (no code execution from templates), and line breaks
+  are stripped from subjects to prevent header injection.
+
+Before real use:
+
+* **You need a real SMTP mailbox.** Gmail / Google Workspace: `smtp.gmail.com`, port 587, STARTTLS and a Google
+  *app password*. Microsoft 365: `smtp.office365.com`, 587, STARTTLS (SMTP AUTH must be enabled for the mailbox).
+* **Set daily limits below the provider's** (Gmail ≈ 500/day personal, ≈ 2,000/day Workspace), or the provider
+  may block the account.
+* **"Send test to me" goes to the signed-in user's email.** The bootstrap admin often has a placeholder address
+  (e.g. `admin@example.com`); create a user with your real address under **User Management** to receive tests.
+* **Keep `SECRET_KEY` stable.** Sender passwords are encrypted with a key derived from it; changing it means
+  re-importing every sender account (the passwords become unreadable and sending fails with a clear error).
+* **Delete test sender accounts and campaigns** (e.g. ones pointing at a local Mailpit) before going live.
+* **No unsubscribe link is added.** For bulk outreach, PDPA and anti-spam rules may expect an opt-out; include
+  one in the message body (e.g. "reply 'no thanks' and I won't contact you again").
+
+Current limits (by design): plain-text emails only (no HTML or attachments), no scheduled sending, one sender
+account per campaign (switchable while paused), up to `EMAIL_MAX_RECIPIENTS` (5,000) rows and
+`EMAIL_MAX_SPREADSHEET_MB` (10 MB) per spreadsheet.
+
+**Trying it locally without sending real email:** run [Mailpit](https://mailpit.axllent.org) on the compose
+network and import a sender with Host `re-mailpit`, Port `1025`, Security `NONE` and any username/password. Every
+email is caught at http://localhost:8025 instead of being delivered.
+
+```bash
+docker run -d --rm --name re-mailpit --network resumeextractor_default -p 127.0.0.1:8025:8025 \
+  -e MP_SMTP_AUTH_ACCEPT_ANY=1 -e MP_SMTP_AUTH_ALLOW_INSECURE=1 axllent/mailpit
+docker stop re-mailpit   # when done
+```
+
+---
+
 ## Security & data protection
 
 * **Auth**: Argon2 password hashing; JWT sessions bound to a server-side `user_sessions` row (revocable:
@@ -180,7 +244,8 @@ orphaned by a crashed worker or lost broker messages.
 * **Audit log**: sign-ins/failures, uploads, resume-text views, resume downloads, edits, deletes, merges,
   exports, user and settings changes — without storing candidate contact data in the log.
 * **Secrets**: only from environment variables; production refuses to start without a strong `SECRET_KEY` and
-  `COOKIE_SECURE=true`.
+  `COOKIE_SECURE=true`. SMTP sender passwords are stored encrypted (Fernet, key derived from `SECRET_KEY`),
+  are never returned by the API, and are erased when the sender is deleted.
 
 ### Personal data (PDPA)
 
@@ -206,13 +271,15 @@ This software helps you implement controls; it is not legal advice. Review your 
 2. Set production environment variables:
    `ENVIRONMENT=production`, strong `SECRET_KEY`, `COOKIE_SECURE=true`, `FRONTEND_URL=https://your-domain`,
    `CORS_ORIGINS=https://your-domain`, SMTP settings (password reset), and optionally `AI_PROVIDER`/`OPENAI_API_KEY`
-   and `MALWARE_SCANNER=clamav`.
+   and `MALWARE_SCANNER=clamav`. Keep `SECRET_KEY` the same across redeploys: Email Campaign sender passwords are
+   encrypted with it.
 3. Terminate TLS at a reverse proxy/load balancer in front of the `frontend` service (only `frontend` needs to be
    public; it proxies `/api`). Allow request bodies up to your upload limit (e.g. nginx `client_max_body_size 250m`)
    and generous timeouts for large uploads.
 4. Build images: `docker compose build` (the frontend bakes in `BACKEND_INTERNAL_URL` at build time).
 5. Start: `docker compose up -d`. Scale processing with `WORKER_CONCURRENCY` and/or
-   `docker compose up -d --scale worker=3`.
+   `docker compose up -d --scale worker=3`. The worker host must be allowed to reach your SMTP servers
+   (outbound ports 587/465) for Email Campaigns.
 6. Back up PostgreSQL and the `storage` volume together. Monitor `/api/health`.
 7. Remove the host port bindings for `postgres`/`redis` in `docker-compose.yml` if not needed.
 
@@ -223,8 +290,8 @@ This software helps you implement controls; it is not legal advice. Review your 
 ```
 backend/
   app/
-    api/routes/       auth, uploads, candidates, duplicates, exports, dashboard, users, organization
-    core/             config, db, security (Argon2/JWT/CSRF), rate limiting, logging
+    api/routes/       auth, uploads, candidates, duplicates, exports, dashboard, users, organization, emails
+    core/             config, db, security (Argon2/JWT/CSRF), crypto (secret encryption), rate limiting, logging
     models/           SQLAlchemy models + enums
     schemas/          Pydantic request/response models
     services/
@@ -233,18 +300,21 @@ backend/
       archive.py      safe ZIP/RAR extraction
       text_extraction.py, file_validation.py, storage.py, malware.py
       uploads.py, processing.py, candidates.py, duplicates.py, excel.py, retention.py, audit.py
+      spreadsheet.py, smtp_accounts.py, email_templates.py, campaigns.py   (Email Campaigns)
     workers/          Celery app + tasks
   alembic/            migrations
   tests/              pytest suite + fixture factory
   scripts/            sample generator
 frontend/
   src/app/(auth)/     login, forgot/reset password
-  src/app/(app)/      dashboard, upload, candidates, uploads (history), duplicates, exports, users, settings
+  src/app/(app)/      dashboard, upload, candidates, uploads (history), duplicates, exports, users, settings,
+                      emails (campaigns), email-senders
   src/components/     app shell, shared UI, batch progress, candidate dialogs, shadcn/ui
   src/lib/            API client, types, formatting, validation
   src/proxy.ts        signed-out redirect (excludes /api so uploads stream untouched)
-docs/                 API guide + OpenAPI spec
+docs/                 API guide, OpenAPI spec, Email Campaigns user guide
 samples/              fictional sample resumes
 ```
 
-See [docs/API.md](docs/API.md) for the REST API.
+See [docs/API.md](docs/API.md) for the REST API and [docs/EMAIL_CAMPAIGNS.md](docs/EMAIL_CAMPAIGNS.md) for the
+Email Campaigns user guide.

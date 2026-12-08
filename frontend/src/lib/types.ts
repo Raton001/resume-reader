@@ -198,3 +198,78 @@ export interface AuditEntry {
   created_at: string;
   user_email: string | null;
 }
+
+// --------------------------------------------------------------------------- email campaigns
+export type SmtpSecurity = "starttls" | "ssl" | "none";
+
+export interface SmtpAccount {
+  id: string;
+  label: string;
+  host: string;
+  port: number;
+  security: SmtpSecurity;
+  username: string;
+  from_email: string;
+  from_name: string | null;
+  reply_to: string | null;
+  daily_limit: number;
+  is_active: boolean;
+  last_tested_at: string | null;
+  last_test_ok: boolean | null;
+  last_error: string | null;
+  created_at: string;
+  sent_last_24h: number;
+}
+
+export interface SmtpImportResult {
+  created: number;
+  updated: number;
+  errors: { row: number; error: string }[];
+  accounts: SmtpAccount[];
+}
+
+export type CampaignStatus = "draft" | "sending" | "paused" | "completed" | "cancelled";
+export type RecipientStatus = "pending" | "sending" | "sent" | "failed" | "skipped";
+
+export interface Campaign {
+  id: string;
+  name: string;
+  source_filename: string | null;
+  columns: string[];
+  subject_template: string;
+  body_template: string;
+  status: CampaignStatus;
+  status_reason: string | null;
+  smtp_account_id: string | null;
+  smtp_account_label: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  created_by_name: string | null;
+  counts: Record<RecipientStatus | "total" | "sendable", number>;
+}
+
+export interface Recipient {
+  id: string;
+  row_number: number;
+  email: string;
+  name: string | null;
+  company: string | null;
+  position: string | null;
+  status: RecipientStatus;
+  error: string | null;
+  attempts: number;
+  sent_at: string | null;
+}
+
+export interface EmailPreview {
+  subject: string;
+  body: string;
+  to_email: string | null;
+  to_name: string | null;
+  row_number: number | null;
+  index: number;
+  total: number;
+  missing: string[];
+  unknown: string[];
+}

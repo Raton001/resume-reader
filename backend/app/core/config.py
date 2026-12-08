@@ -88,6 +88,13 @@ class Settings(BaseSettings):
     SMTP_FROM: str = "no-reply@resumeextractor.local"
     SMTP_STARTTLS: bool = True
 
+    # --- Email campaigns ----------------------------------------------------
+    EMAIL_MAX_RECIPIENTS: int = 5000          # rows per recipients spreadsheet
+    EMAIL_MAX_SPREADSHEET_MB: int = 10
+    EMAIL_SEND_DELAY_SECONDS: float = 1.0     # pause between messages, to stay friendly with mail servers
+    EMAIL_DEFAULT_DAILY_LIMIT: int = 500      # per SMTP account, rolling 24 hours
+    EMAIL_SMTP_TIMEOUT_SECONDS: float = 30.0
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _split_origins(cls, v):

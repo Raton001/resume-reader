@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
   experimental: {
     // Large archive uploads are streamed through the rewrite proxy; allow slow connections.
     proxyTimeout: 10 * 60 * 1000,
+    // Next.js buffers every request body (not only proxy.ts matches) and silently truncates it at this
+    // limit, 10 MB by default. A truncated upload keeps its original Content-Length, so the backend
+    // waits for bytes that never arrive. Must cover the largest upload request: one 200 MB archive
+    // (MAX_UPLOAD_FILE_SIZE_MB) plus multipart overhead.
+    proxyClientMaxBodySize: "210mb",
   },
   turbopack: {
     rules: {

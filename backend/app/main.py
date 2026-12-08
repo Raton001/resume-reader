@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.routes import auth, candidates, dashboard, duplicates, exports, organization, uploads, users
+from app.api.routes import auth, candidates, dashboard, duplicates, emails, exports, organization, uploads, users
 from app.bootstrap import bootstrap_admin
 from app.core.config import settings
 from app.core.db import SessionLocal
@@ -55,8 +55,12 @@ async def security_middleware(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH"):
         length = request.headers.get("content-length")
         is_upload = request.url.path.startswith("/api/uploads")
-        limit = (settings.MAX_UPLOAD_FILE_SIZE_MB * 2 + settings.MAX_FILES_PER_REQUEST * settings.MAX_RESUME_FILE_SIZE_MB) * MB \
-            if is_upload else 5 * MB
+        if is_upload:
+            limit = (settings.MAX_UPLOAD_FILE_SIZE_MB * 2 + settings.MAX_FILES_PER_REQUEST * settings.MAX_RESUME_FILE_SIZE_MB) * MB
+        elif request.url.path.startswith("/api/email/"):  # spreadsheet uploads (recipients, SMTP accounts)
+            limit = (settings.EMAIL_MAX_SPREADSHEET_MB + 1) * MB
+        else:
+            limit = 5 * MB
         if length is None and is_upload and request.headers.get("transfer-encoding"):
             return JSONResponse({"detail": "Content-Length is required for uploads"}, status_code=411)
         if length is not None and (not length.isdigit() or int(length) > limit):
@@ -100,5 +104,5 @@ def health():
     return {"status": "ok"}
 
 
-for r in (auth, uploads, candidates, duplicates, exports, dashboard, users, organization):
+for r in (auth, uploads, candidates, duplicates, exports, dashboard, users, organization, emails):
     app.include_router(r.router, prefix="/api")
