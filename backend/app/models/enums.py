@@ -66,3 +66,25 @@ class ExportScope(StrEnum):
     COMPLETED = "completed"
     NEEDS_REVIEW = "needs_review"
     BATCH = "batch"
+
+
+class SmtpSecurity(StrEnum):
+    STARTTLS = "starttls"  # plain connection upgraded with STARTTLS (usually port 587)
+    SSL = "ssl"            # implicit TLS (usually port 465)
+    NONE = "none"
+
+
+class CampaignStatus(StrEnum):
+    DRAFT = "draft"
+    SENDING = "sending"
+    PAUSED = "paused"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class RecipientStatus(StrEnum):
+    PENDING = "pending"
+    SENDING = "sending"  # claimed by a worker; guards against sending the same email twice
+    SENT = "sent"
+    FAILED = "failed"
+    SKIPPED = "skipped"

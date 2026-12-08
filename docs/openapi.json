@@ -2078,6 +2078,857 @@
      }
     }
    }
+  },
+  "/api/email/senders": {
+   "get": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "List Senders",
+    "operationId": "list_senders_api_email_senders_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SmtpAccountOut"
+         },
+         "type": "array",
+         "title": "Response List Senders Api Email Senders Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/senders/template": {
+   "get": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Sender Template",
+    "operationId": "sender_template_api_email_senders_template_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/senders/import": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Import Senders",
+    "operationId": "import_senders_api_email_senders_import_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_import_senders_api_email_senders_import_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SmtpImportResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/senders/{account_id}": {
+   "patch": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Update Sender",
+    "operationId": "update_sender_api_email_senders__account_id__patch",
+    "parameters": [
+     {
+      "name": "account_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Account Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SmtpAccountUpdateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SmtpAccountOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Delete Sender",
+    "operationId": "delete_sender_api_email_senders__account_id__delete",
+    "parameters": [
+     {
+      "name": "account_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Account Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/senders/{account_id}/test": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Test Sender",
+    "operationId": "test_sender_api_email_senders__account_id__test_post",
+    "parameters": [
+     {
+      "name": "account_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Account Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SmtpTestResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns": {
+   "get": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "List Campaigns",
+    "operationId": "list_campaigns_api_email_campaigns_get",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Page Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Page_CampaignOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_email_campaigns_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_create_api_email_campaigns_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/template": {
+   "get": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Recipients Template",
+    "operationId": "recipients_template_api_email_campaigns_template_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}": {
+   "get": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Get Campaign",
+    "operationId": "get_campaign_api_email_campaigns__campaign_id__get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Update Campaign",
+    "operationId": "update_campaign_api_email_campaigns__campaign_id__patch",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignUpdateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Delete Campaign",
+    "operationId": "delete_campaign_api_email_campaigns__campaign_id__delete",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/recipients": {
+   "get": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "List Recipients",
+    "operationId": "list_recipients_api_email_campaigns__campaign_id__recipients_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RecipientStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Page Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Page_RecipientOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/preview": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Preview",
+    "operationId": "preview_api_email_campaigns__campaign_id__preview_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreviewOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/test-send": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Test Send",
+    "description": "Send the email exactly as recipient #index would get it, but to yourself.",
+    "operationId": "test_send_api_email_campaigns__campaign_id__test_send_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TestSendIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/start": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Start",
+    "description": "Start (or resume) sending in the background.",
+    "operationId": "start_api_email_campaigns__campaign_id__start_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/pause": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Pause",
+    "operationId": "pause_api_email_campaigns__campaign_id__pause_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/cancel": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Cancel",
+    "operationId": "cancel_api_email_campaigns__campaign_id__cancel_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/email/campaigns/{campaign_id}/retry-failed": {
+   "post": {
+    "tags": [
+     "email campaigns"
+    ],
+    "summary": "Retry Failed",
+    "description": "Queue failed recipients again and resume sending.",
+    "operationId": "retry_failed_api_email_campaigns__campaign_id__retry_failed_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2311,6 +3162,46 @@
     ],
     "title": "BatchOut"
    },
+   "Body_create_api_email_campaigns_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "title": "File"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_create_api_email_campaigns_post"
+   },
+   "Body_import_senders_api_email_senders_import_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_import_senders_api_email_senders_import_post"
+   },
    "Body_upload_archive_api_uploads_archive_post": {
     "properties": {
      "file": {
@@ -2421,6 +3312,211 @@
      "ids"
     ],
     "title": "BulkIdsIn"
+   },
+   "CampaignOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "source_filename": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Filename"
+     },
+     "columns": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Columns"
+     },
+     "subject_template": {
+      "type": "string",
+      "title": "Subject Template"
+     },
+     "body_template": {
+      "type": "string",
+      "title": "Body Template"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CampaignStatus"
+     },
+     "status_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Reason"
+     },
+     "smtp_account_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Smtp Account Id"
+     },
+     "smtp_account_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Smtp Account Label"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "completed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Completed At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "created_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By Name"
+     },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Counts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "source_filename",
+     "columns",
+     "subject_template",
+     "body_template",
+     "status",
+     "status_reason",
+     "smtp_account_id",
+     "started_at",
+     "completed_at",
+     "created_at"
+    ],
+    "title": "CampaignOut"
+   },
+   "CampaignStatus": {
+    "type": "string",
+    "enum": [
+     "draft",
+     "sending",
+     "paused",
+     "completed",
+     "cancelled"
+    ],
+    "title": "CampaignStatus"
+   },
+   "CampaignUpdateIn": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "subject_template": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 998
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Template"
+     },
+     "body_template": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Body Template"
+     },
+     "smtp_account_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Smtp Account Id"
+     }
+    },
+    "type": "object",
+    "title": "CampaignUpdateIn"
    },
    "CandidateDetailOut": {
     "properties": {
@@ -3327,6 +4423,24 @@
     "type": "object",
     "title": "HTTPValidationError"
    },
+   "ImportRowError": {
+    "properties": {
+     "row": {
+      "type": "integer",
+      "title": "Row"
+     },
+     "error": {
+      "type": "string",
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "row",
+     "error"
+    ],
+    "title": "ImportRowError"
+   },
    "LogOut": {
     "properties": {
      "id": {
@@ -3753,6 +4867,37 @@
     ],
     "title": "Page[BatchOut]"
    },
+   "Page_CampaignOut_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CampaignOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "page_size"
+    ],
+    "title": "Page[CampaignOut]"
+   },
    "Page_CandidateOut_": {
     "properties": {
      "items": {
@@ -3877,6 +5022,37 @@
     ],
     "title": "Page[LogOut]"
    },
+   "Page_RecipientOut_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RecipientOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "page_size"
+    ],
+    "title": "Page[RecipientOut]"
+   },
    "Page_UploadedFileOut_": {
     "properties": {
      "items": {
@@ -3908,6 +5084,217 @@
     ],
     "title": "Page[UploadedFileOut]"
    },
+   "PreviewIn": {
+    "properties": {
+     "subject_template": {
+      "type": "string",
+      "maxLength": 998,
+      "title": "Subject Template"
+     },
+     "body_template": {
+      "type": "string",
+      "maxLength": 50000,
+      "title": "Body Template"
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Index",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "subject_template",
+     "body_template"
+    ],
+    "title": "PreviewIn"
+   },
+   "PreviewOut": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "to_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Email"
+     },
+     "to_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Name"
+     },
+     "row_number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row Number"
+     },
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing"
+     },
+     "unknown": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unknown"
+     }
+    },
+    "type": "object",
+    "required": [
+     "subject",
+     "body",
+     "to_email",
+     "to_name",
+     "row_number",
+     "index",
+     "total",
+     "missing",
+     "unknown"
+    ],
+    "title": "PreviewOut"
+   },
+   "RecipientOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "row_number": {
+      "type": "integer",
+      "title": "Row Number"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RecipientStatus"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "row_number",
+     "email",
+     "name",
+     "company",
+     "position",
+     "status",
+     "error",
+     "attempts",
+     "sent_at"
+    ],
+    "title": "RecipientOut"
+   },
+   "RecipientStatus": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "sending",
+     "sent",
+     "failed",
+     "skipped"
+    ],
+    "title": "RecipientStatus"
+   },
    "ResetPasswordIn": {
     "properties": {
      "token": {
@@ -3938,6 +5325,283 @@
      "recruiter"
     ],
     "title": "Role"
+   },
+   "SmtpAccountOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "host": {
+      "type": "string",
+      "title": "Host"
+     },
+     "port": {
+      "type": "integer",
+      "title": "Port"
+     },
+     "security": {
+      "$ref": "#/components/schemas/SmtpSecurity"
+     },
+     "username": {
+      "type": "string",
+      "title": "Username"
+     },
+     "from_email": {
+      "type": "string",
+      "title": "From Email"
+     },
+     "from_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Name"
+     },
+     "reply_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply To"
+     },
+     "daily_limit": {
+      "type": "integer",
+      "title": "Daily Limit"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     },
+     "last_tested_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Tested At"
+     },
+     "last_test_ok": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Test Ok"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "sent_last_24h": {
+      "type": "integer",
+      "title": "Sent Last 24H",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "host",
+     "port",
+     "security",
+     "username",
+     "from_email",
+     "from_name",
+     "reply_to",
+     "daily_limit",
+     "is_active",
+     "last_tested_at",
+     "last_test_ok",
+     "last_error",
+     "created_at"
+    ],
+    "title": "SmtpAccountOut"
+   },
+   "SmtpAccountUpdateIn": {
+    "properties": {
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "from_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Name"
+     },
+     "reply_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply To"
+     },
+     "daily_limit": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100000.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Daily Limit"
+     },
+     "is_active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Active"
+     },
+     "password": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "title": "SmtpAccountUpdateIn"
+   },
+   "SmtpImportResult": {
+    "properties": {
+     "created": {
+      "type": "integer",
+      "title": "Created"
+     },
+     "updated": {
+      "type": "integer",
+      "title": "Updated"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/ImportRowError"
+      },
+      "type": "array",
+      "title": "Errors"
+     },
+     "accounts": {
+      "items": {
+       "$ref": "#/components/schemas/SmtpAccountOut"
+      },
+      "type": "array",
+      "title": "Accounts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "created",
+     "updated",
+     "errors",
+     "accounts"
+    ],
+    "title": "SmtpImportResult"
+   },
+   "SmtpSecurity": {
+    "type": "string",
+    "enum": [
+     "starttls",
+     "ssl",
+     "none"
+    ],
+    "title": "SmtpSecurity"
+   },
+   "SmtpTestResult": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "account": {
+      "$ref": "#/components/schemas/SmtpAccountOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok",
+     "error",
+     "account"
+    ],
+    "title": "SmtpTestResult"
    },
    "SourceFileOut": {
     "properties": {
@@ -3985,6 +5649,30 @@
      "created_at"
     ],
     "title": "SourceFileOut"
+   },
+   "TestSendIn": {
+    "properties": {
+     "to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To"
+     },
+     "index": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Index",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "title": "TestSendIn"
    },
    "UploadResult": {
     "properties": {

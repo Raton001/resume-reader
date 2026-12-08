@@ -82,6 +82,32 @@ Resume Filename, Extraction Confidence, Processing Status, Upload Date — bold 
 autofilter, auto-sized columns, phone numbers stored as text. Filenames: `ResumeExtractor_Export_YYYY-MM-DD.xlsx`
 (`_2`, `_3`… for further exports the same day).
 
+### Email campaigns
+Send a personalised email to every row of a spreadsheet. Placeholders `{{ name }}`, `{{ first_name }}`, `{{ email }}`,
+`{{ company }}`, `{{ position }}` and any other column (normalised: "Interview Date" → `{{ interview_date }}`) are
+filled per recipient; `{{ company | our client }}` sets a fallback for empty cells.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/email/senders` | SMTP sender accounts (passwords are never returned) with `sent_last_24h` |
+| GET | `/email/senders/template` | Example `.xlsx` for importing senders |
+| POST | `/email/senders/import` | *(admin)* multipart `file` (.xlsx/.csv): one account per row — `Host`, `Port`, `Security` (STARTTLS/SSL/none), `Username`, `Password`, `From Email`, `From Name`, `Reply To`, `Daily Limit`. Same host + username updates the account. Returns `{created, updated, errors: [{row, error}], accounts}` |
+| PATCH / DELETE | `/email/senders/{id}` | *(admin)* `label`, `from_name`, `reply_to`, `daily_limit`, `is_active`, `password`. Disabling or deleting pauses campaigns sending from it |
+| POST | `/email/senders/{id}/test` | *(admin)* Connect and log in without sending; returns `{ok, error, account}` |
+| GET | `/email/campaigns/template` | Example recipients `.xlsx` |
+| POST | `/email/campaigns` | multipart `file` (needs an Email column) + optional `name`. Invalid and duplicate addresses are stored as `skipped`. Creates a `draft` |
+| GET | `/email/campaigns` / `/email/campaigns/{id}` | List / get, with per-status `counts` |
+| PATCH / DELETE | `/email/campaigns/{id}` | `name`, `subject_template`, `body_template`, `smtp_account_id` (while `draft` or `paused`) |
+| GET | `/email/campaigns/{id}/recipients` | `status`, `q`, paging |
+| POST | `/email/campaigns/{id}/preview` | `{subject_template, body_template, index}` → rendered email for the n-th recipient, plus `missing` and `unknown` placeholders |
+| POST | `/email/campaigns/{id}/test-send` | `{to?, index}` — send recipient *n*'s email to yourself (subject prefixed `[TEST]`) |
+| POST | `/email/campaigns/{id}/start` | Start or resume sending in the background (`emails` worker queue) |
+| POST | `/email/campaigns/{id}/pause` · `/cancel` · `/retry-failed` | Pause; cancel (pending → skipped); re-queue failed recipients and resume |
+
+Sending pauses itself, with `status_reason`, when the sender's daily limit is reached or the SMTP server rejects
+the login; recipients that were not sent stay `pending` and continue on resume. A recipient is never emailed twice
+automatically: if a worker dies mid-send, that recipient is marked `failed` ("delivery unknown").
+
 ### Dashboard, users, organization
 | Method | Path | Description |
 |---|---|---|

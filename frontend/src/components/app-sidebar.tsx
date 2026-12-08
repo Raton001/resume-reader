@@ -9,6 +9,8 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  Mail,
+  Server,
   Settings,
   Upload,
   Users,
@@ -55,12 +57,14 @@ const NAV: { group: string; items: { href: string; label: string; icon: typeof U
       { href: "/uploads", label: "Upload History", icon: History },
       { href: "/duplicates", label: "Duplicate Records", icon: Copy },
       { href: "/exports", label: "Export History", icon: FileDown },
+      { href: "/emails", label: "Email Campaigns", icon: Mail },
     ],
   },
   {
     group: "Administration",
     items: [
       { href: "/users", label: "User Management", icon: Users, min: "admin" },
+      { href: "/email-senders", label: "Email Senders", icon: Server, min: "admin" },
       { href: "/settings", label: "Settings", icon: Settings },
     ],
   },

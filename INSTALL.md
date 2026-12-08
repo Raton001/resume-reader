@@ -232,6 +232,8 @@ You should see six services: `postgres`, `redis` and `backend` showing **(health
    folder: `resumes_january.zip`, `resumes_february.rar` and the files in `samples/individual`. Tick the consent
    box and click **Upload**. Within a few seconds the candidates appear on the **Candidates** page.
 4. Add your colleagues under **User Management**.
+5. To send emails to candidates, follow the [Email Campaigns user guide](docs/EMAIL_CAMPAIGNS.md). You will
+   need the SMTP details (and, for Gmail or Microsoft 365, an app password) of a real mailbox to send from.
 
 > **Tip:** after the first successful sign-in you can remove `INITIAL_ADMIN_PASSWORD` from `.env`. It is only used
 > when the database is empty. Change your password any time under **Settings → Account**.

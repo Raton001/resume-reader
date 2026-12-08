@@ -11,6 +11,7 @@ celery[redis]==5.6.0
 redis==7.1.0
 argon2-cffi==25.1.0
 pyjwt==2.10.1
+cryptography==51.0.1
 pymupdf==1.26.7
 python-docx==1.2.0
 olefile==0.47

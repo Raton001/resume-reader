@@ -25,11 +25,14 @@ from app.core.db import Base
 from app.models.base import SoftDelete, Timestamps, UUIDPk, utcnow
 from app.models.enums import (
     BatchStatus,
+    CampaignStatus,
     CandidateStatus,
     DuplicateStatus,
     FileKind,
     FileStatus,
+    RecipientStatus,
     Role,
+    SmtpSecurity,
 )
 
 
@@ -320,16 +323,108 @@ class AuditLog(UUIDPk, Base):
     user: Mapped[User | None] = relationship()
 
 
+# --------------------------------------------------------------------------- email campaigns
+class SmtpAccount(UUIDPk, Timestamps, SoftDelete, Base):
+    """An outgoing mail account. The password is stored encrypted (app.core.crypto) and never returned."""
+
+    __tablename__ = "smtp_accounts"
+    __table_args__ = (
+        _enum_check("security", SmtpSecurity),
+        CheckConstraint("port BETWEEN 1 AND 65535", name="port_range"),
+        CheckConstraint("daily_limit >= 1", name="daily_limit_positive"),
+        # Re-importing a spreadsheet updates the existing account with the same host + username.
+        Index("uq_smtp_accounts_org_host_username", "organization_id", text("lower(host)"), text("lower(username)"),
+              unique=True, postgresql_where=text("deleted_at IS NULL")),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    label: Mapped[str] = mapped_column(String(200), nullable=False)
+    host: Mapped[str] = mapped_column(String(255), nullable=False)
+    port: Mapped[int] = mapped_column(Integer, nullable=False)
+    security: Mapped[str] = mapped_column(String(10), nullable=False, default=SmtpSecurity.STARTTLS)
+    username: Mapped[str] = mapped_column(String(320), nullable=False)
+    password_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
+    from_email: Mapped[str] = mapped_column(String(320), nullable=False)
+    from_name: Mapped[str | None] = mapped_column(String(200))
+    reply_to: Mapped[str | None] = mapped_column(String(320))
+    daily_limit: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    last_tested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_test_ok: Mapped[bool | None] = mapped_column(Boolean)
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class EmailCampaign(UUIDPk, Timestamps, SoftDelete, Base):
+    __tablename__ = "email_campaigns"
+    __table_args__ = (
+        _enum_check("status", CampaignStatus),
+        Index("ix_email_campaigns_org_created", "organization_id", "created_at"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    smtp_account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("smtp_accounts.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_filename: Mapped[str | None] = mapped_column(String(500))
+    columns: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    subject_template: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    body_template: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default=CampaignStatus.DRAFT)
+    status_reason: Mapped[str | None] = mapped_column(Text)  # why it was paused, e.g. daily limit reached
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    smtp_account: Mapped[SmtpAccount | None] = relationship()
+
+
+class EmailRecipient(UUIDPk, Base):
+    __tablename__ = "email_recipients"
+    __table_args__ = (
+        _enum_check("status", RecipientStatus),
+        Index("ix_email_recipients_campaign_status", "campaign_id", "status", "row_number"),
+        Index("ix_email_recipients_account_sent", "smtp_account_id", "sent_at"),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    campaign_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("email_campaigns.id", ondelete="CASCADE"), nullable=False
+    )
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)  # spreadsheet row, for the user's reference
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    name: Mapped[str | None] = mapped_column(String(200))
+    company: Mapped[str | None] = mapped_column(String(200))
+    position: Mapped[str | None] = mapped_column(String(200))
+    fields: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default=RecipientStatus.PENDING)
+    error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    smtp_account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("smtp_accounts.id", ondelete="SET NULL"))
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 __all__ = [
     "AuditLog",
     "Candidate",
     "CandidateSourceFile",
     "DuplicateCandidate",
+    "EmailCampaign",
+    "EmailRecipient",
     "ExportHistory",
     "ExtractionLog",
     "Organization",
     "OrganizationMember",
     "PasswordResetToken",
+    "SmtpAccount",
     "UploadBatch",
     "UploadedFile",
     "User",
